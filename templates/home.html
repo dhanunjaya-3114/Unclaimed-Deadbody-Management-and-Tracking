@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Dead Body Tracking | Mortuary Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Primary background image: haunting isometric mortuary illustration */
+           background: url("{{ url_for('static', filename='images/background.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+            
+            /* Fallback gradient + overlay to ensure readability and depth */
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Dark, semi-transparent overlay to improve text contrast and give eerie but elegant atmosphere */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.58);
+            backdrop-filter: blur(1.5px);
+            z-index: -1;
+        }
+
+        /* main container */
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 60px 24px 100px 24px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            animation: fadeSlideUp 0.9s ease-out;
+        }
+
+        /* header styling with glassmorphism */
+        h1 {
+            font-size: 3.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #FEF9E6, #FFE6C7);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+            margin-bottom: 18px;
+            word-break: break-word;
+            color:white;
+        }
+
+        .tagline {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color:white;
+            background: rgba(15, 15, 20, 0.55);
+            backdrop-filter: blur(6px);
+            display: inline-block;
+            padding: 8px 24px;
+            border-radius: 60px;
+            margin-bottom: 40px;
+            letter-spacing: 0.3px;
+            border: 1px solid rgba(255,215,170,0.3);
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 48px;
+            color:white;
+            font-weight: 500;
+            max-width: 780px;
+            margin-left: auto;
+            margin-right: auto;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            padding: 14px 24px;
+            border-radius: 48px;
+            line-height: 1.5;
+            border: 1px solid rgba(255,235,190,0.4);
+        }
+
+        /* button group - elegant and responsive */
+        .links {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .btn {
+            text-decoration: none;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.6px;
+            transition: all 0.25s ease-in-out;
+            cursor: pointer;
+            border: none;
+            background: rgba(245, 245, 245, 0.75);
+            backdrop-filter: blur(8px);
+            color: #FFFAF0;
+            border: 1px solid rgba(255, 200, 130, 0.7);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+            font-family: inherit;
+        }
+
+        
+
+        
+
+        /* specific style variation for subtle differences */
+        .btn-outline-info {
+            background: white;
+            border: 1px solid #e2b87a;
+            color: black;
+        }
+
+        /* adding a little floating card effect for extra polish */
+        .glass-footer {
+            margin-top: 70px;
+            font-size: 0.85rem;
+            color:white;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 8px 24px;
+            border-radius: 50px;
+        }
+
+        /* animation for subtle entrance */
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(28px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* responsive refinements */
+        @media (max-width: 700px) {
+            .wrap {
+                padding: 40px 20px 70px 20px;
+            }
+            h1 {
+                font-size: 2.3rem;
+            }
+            .btn {
+                padding: 10px 22px;
+                font-size: 0.9rem;
+            }
+            p {
+                font-size: 1rem;
+                padding: 12px 18px;
+            }
+            .tagline {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            .links {
+                gap: 12px;
+            }
+            .btn {
+                padding: 8px 18px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* optional hover glow effect for modern feel */
+        .btn:focus-visible {
+            outline: 2px solid #ffb347;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+    <h1> Dead Body Management & Tracking</h1>
+    <p>
+        Register unknown bodies, track claim requests, and maintain status from unclaimed to cremation.<br>
+        Secure, efficient, and compassionate mortuary operations.
+    </p>
+    <div class="links">
+        <button type="button" class="btn btn-outline-info" onclick="location.href='/login'">Login</button>
+        <button type="button" class="btn btn-outline-info" onclick="location.href='/search_body'"> Search Bodies</button>
+        <button type="button" class="btn btn-outline-info" onclick="location.href='/about'">About</button>
+        <button type="button" class="btn btn-outline-info" onclick="location.href='/contact'"> Contact</button>
+    </div>
+    <div class="glass-footer">
+         Ensuring respectful handling & real-time tracking | 24/7 support
+    </div>
+</div>
+
+<!-- small additional script for console note (non-intrusive) -->
+
+</body>
+</html>

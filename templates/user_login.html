@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Login</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: url("{{ url_for('static', filename='images/background.jpg') }}") no-repeat center center fixed;
+            background-size: cover; margin: 0; color: #2e1f13; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .wrap { width: 100%; max-width: 680px; padding: 24px 16px; }
+        .panel { background: rgba(255, 255, 255, 0.96); border-radius: 14px; padding: 24px; margin-bottom: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14); }
+        .item { border: 1px solid #eee2d3; border-radius: 8px; padding: 8px; margin-bottom: 12px; }
+        .label { font-size: 12px; color: #6b4b34; display: block; margin-bottom: 4px; }
+        input { width: 100%; border: 1px solid #bdbdbd; border-radius: 6px; padding: 8px; box-sizing: border-box; margin-bottom: 10px; }
+        .btn { background: #000000; color: #fff; border: 0; border-radius: 7px; padding: 9px 13px; text-decoration: none; cursor: pointer; }
+        .btn.secondary { background: #7f654f; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .muted { color: #6b6258; }
+        @media (max-width: 640px) {
+            body { display: block; }
+            .wrap { padding-top: 32px; padding-bottom: 32px; }
+            .panel { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="panel">
+            <h2 style="margin-top: 0;">User Login</h2>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <p style="color: {% if category == 'error' %}#b00020{% else %}#0f7a32{% endif %};">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% if record %}
+            <div class="item">
+                <span class="label">Selected Body</span>
+                {{ record.tag_number }} at {{ record.found_location }}
+            </div>
+            {% endif %}
+
+            {% if not otp_sent_phone %}
+            <form method="post" action="{% if record %}/user-login/{{ record.body_id }}{% else %}/user-login{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="send_otp">
+                <label for="u_phone">Indian Phone Number</label>
+                <input type="tel" id="u_phone" name="u_phone" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
+                <div class="actions">
+                    <button class="btn" type="submit">Send OTP</button>
+                    <a class="btn secondary" href="{% if record %}/search_body{% else %}/{% endif %}">{% if record %}Back to Search{% else %}Back to Home{% endif %}</a>
+                </div>
+            </form>
+            {% else %}
+            <p class="muted">OTP sent to {{ otp_sent_phone }}. Enter the OTP to continue to your dashboard.</p>
+            <form method="post" action="{% if record %}/user-login/{{ record.body_id }}{% else %}/user-login{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="verify_otp">
+                <label for="otp_phone">Phone Number</label>
+                <input type="tel" id="otp_phone" name="u_phone" value="{{ otp_sent_phone }}" pattern="[0-9]{10}" maxlength="10" required>
+                <label for="otp_code">OTP</label>
+                <input type="text" id="otp_code" name="otp_code" placeholder="Enter {{ otp_length }}-digit OTP" inputmode="numeric" maxlength="{{ otp_length }}" required>
+                <div class="actions">
+                    <button class="btn" type="submit">Verify OTP</button>
+                </div>
+            </form>
+
+            <div class="actions" style="margin-top: 12px;">
+                <form method="post" action="{% if record %}/user-login/{{ record.body_id }}{% else %}/user-login{% endif %}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="resend_otp">
+                    <input type="hidden" name="u_phone" value="{{ otp_sent_phone }}">
+                    <button class="btn secondary" type="submit">Resend OTP</button>
+                </form>
+                <form method="post" action="{% if record %}/user-login/{{ record.body_id }}{% else %}/user-login{% endif %}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="edit_phone">
+                    <button class="btn secondary" type="submit">Edit Phone Number</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

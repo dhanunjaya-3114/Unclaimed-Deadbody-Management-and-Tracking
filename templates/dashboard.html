@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: url("{{ url_for('static', filename='images/background.jpg') }}") no-repeat center center fixed;
+            background-size: cover; color: #2e1f13; }
+        .container { max-width: 1180px; margin: 28px auto; padding: 0 16px 30px 16px; }
+        
+        /* Added background to content wrapper */
+        .content-wrapper {
+            background: rgba(255, 255, 255, 0.92);
+            padding: 24px 28px;
+            border-radius: 20px;
+            
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(2px);
+        }
+        
+        .top, .row-actions, .inline-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .top { justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .btn { text-decoration: none; background: #000000; color: #fff; border: 1px solid #000000; border-radius: 7px; padding: 9px 13px; cursor: pointer; display: inline-block; font-size: 14px; }
+        .btn.secondary { background: #ffffff; color: #2e1f13; border-color: #7f654f; }
+        .btn.small { padding: 5px 10px; font-size: 12px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .card, .panel { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+        th, td { border: 1px solid #ece3d8; padding: 10px; text-align: left; vertical-align: top; font-size: 14px; }
+        th { background: #f1e4d4; }
+        form.inline { display: inline; }
+        input[type="text"], input[type="email"], input[type="password"], select, textarea { padding: 7px; border-radius: 6px; border: 1px solid #bbb; width: 100%; box-sizing: border-box; }
+        textarea { min-height: 60px; resize: vertical; }
+        .section-title { margin-top: 26px; margin-bottom: 12px; }
+        .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+        .muted { color: #6b6258; font-size: 13px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #efe3d4; font-size: 12px; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        
+        /* Additional responsive adjustments */
+        @media (max-width: 768px) {
+            .content-wrapper { padding: 16px; }
+            .top { flex-direction: column; align-items: flex-start; }
+            .row-actions { width: 100%; justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="content-wrapper">
+            <div class="top">
+                <div>
+                    <h2>Dashboard</h2>
+                    <div>Logged in as: <strong>{{ mail }}</strong></div>
+                </div>
+                <div class="row-actions">
+                    <a class="btn" href="/search_body">Search Bodies</a>
+                    {% if role in ["Admin", "Nurse", "Police"] %}
+                    <a class="btn" href="/add_body">Register Body</a>
+                    {% endif %}
+                    <a class="btn" href="/logout">Logout</a>
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="panel">
+                    {% for category, message in messages %}
+                    <p style="color: {% if category == 'error' %}#b00020{% else %}#0f7a32{% endif %}; margin: 6px 0;">{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% endwith %}
+
+            {% if role != "Public" or show_public_claim_dashboard %}
+            <div class="cards">
+                <div class="card"><strong>Total</strong><br>{{ total_bodies }}</div>
+                <div class="card"><strong>Unclaimed</strong><br>{{ unclaimed }}</div>
+                <div class="card"><strong>Claimed</strong><br>{{ claimed }}</div>
+                <div class="card"><strong>Cremated</strong><br>{{ cremated }}</div>
+            </div>
+            {% endif %}
+
+            {% if role != "Public" or show_public_claim_dashboard %}
+            <div class="grid-2">
+                <div class="panel">
+                    <h3 style="margin-top: 0;">In-App Alerts {% if unread_alerts %}<span class="badge">{{ unread_alerts }} unread</span>{% endif %}</h3>
+                    {% if alerts %}
+                        {% for alert in alerts %}
+                        <div style="padding: 10px 0; border-bottom: 1px solid #efe5da;">
+                            <div class="inline-row" style="justify-content: space-between; align-items: center;">
+                                <strong>{{ alert.title }}</strong>
+                                <span class="muted">{{ alert.created_on.strftime('%Y-%m-%d %H:%M') }}</span>
+                            </div>
+                            <p style="margin: 6px 0;">{{ alert.message }}</p>
+                            <div class="inline-row">
+                                {% if alert.link %}
+                                <a class="btn small" href="{{ alert.link }}">Open</a>
+                                {% endif %}
+                                {% if not alert.is_read %}
+                                <form method="post" action="/alerts/{{ alert.notification_id }}/read">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn small" type="submit">Mark Read</button>
+                                </form>
+                                {% else %}
+                                <span class="muted">Read</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <p class="muted" style="margin-bottom: 0;">No alerts yet.</p>
+                    {% endif %}
+                </div>
+
+                {% if role in ["Admin", "Nurse", "Police"] %}
+                <div class="panel">
+                    <h3 style="margin-top: 0;">Recent Audit Activity</h3>
+                    {% if recent_audits %}
+                        {% for item in recent_audits %}
+                        <div style="padding: 10px 0; border-bottom: 1px solid #efe5da;">
+                            <div class="inline-row" style="justify-content: space-between; align-items: center;">
+                                <strong>{{ item.action.replace('_', ' ').title() }}</strong>
+                                <span class="muted">{{ item.created_on.strftime('%Y-%m-%d %H:%M') }}</span>
+                            </div>
+                            <div class="muted">By {{ item.actor_email }}</div>
+                            <div>{{ item.details or "-" }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <p class="muted" style="margin-bottom: 0;">No audit activity yet.</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if role == "Admin" %}
+            <h3 class="section-title">Create Staff User</h3>
+            <form method="post" action="/create_user" class="panel">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="row-actions">
+                    <input type="email" name="u_email" placeholder="staff email" required>
+                    <input type="password" name="u_password" placeholder="temporary password" required>
+                    <select name="role_name" required>
+                        <option value="">Select role</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Nurse">Nurse</option>
+                        <option value="Police">Police</option>
+                    </select>
+                    <button class="btn" type="submit">Create User</button>
+                </div>
+            </form>
+
+            {% if users %}
+            <h3 class="section-title">Manage Users</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Update</th>
+                        <th>Activate / Deactivate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user, role_name in users %}
+                    <tr>
+                        <td>{{ user.u_id }}</td>
+                        <td>{{ user.u_email }}</td>
+                        <td>{{ role_name }}</td>
+                        <td>{{ "Active" if user.u_is_active else "Inactive" }}</td>
+                        <td>
+                            <form method="post" action="/update_user/{{ user.u_id }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <div class="inline-row">
+                                    <select name="role_name">
+                                        <option value="Admin" {% if role_name == "Admin" %}selected{% endif %}>Admin</option>
+                                        <option value="Nurse" {% if role_name == "Nurse" %}selected{% endif %}>Nurse</option>
+                                        <option value="Police" {% if role_name == "Police" %}selected{% endif %}>Police</option>
+                                        <option value="Public" {% if role_name == "Public" %}selected{% endif %}>Public</option>
+                                    </select>
+                                    <input type="password" name="u_password" placeholder="new password optional">
+                                    <button class="btn" type="submit">Save</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" action="/toggle_user/{{ user.u_id }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button class="btn" type="submit">{{ "Deactivate" if user.u_is_active else "Activate" }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+            {% endif %}
+
+            {% if role == "Admin" and pending_claims %}
+            <h3 class="section-title">Pending Claims</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Tag</th>
+                        <th>Claimant</th>
+                        <th>Account</th>
+                        <th>Phone</th>
+                        <th>Relation</th>
+                        <th>Evidence</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in pending_claims %}
+                    <tr>
+                        <td>{{ claim.claim_id }}</td>
+                        <td><a href="/body/{{ claim.body.body_id }}">{{ claim.body.tag_number }}</a></td>
+                        <td>{{ claim.claimant_name }}</td>
+                        <td>{{ claim.claimant_email }}</td>
+                        <td>{{ claim.claimant_phone }}</td>
+                        <td>{{ claim.claimant_relation }}</td>
+                        <td>
+                            <div>{{ claim.evidence_note or "-" }}</div>
+                            {% if claim.evidence_file %}
+                            <div class="muted">{{ display_evidence_name(claim.evidence_file) }}</div>
+                            <a class="btn small" href="/claim_evidence/view/{{ claim.evidence_file }}" target="_blank">View File</a>
+                            <a class="btn small" href="/claim_evidence/{{ claim.evidence_file }}">Download</a>
+                            {% else %}
+                            <div class="muted">No document uploaded</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="muted" style="margin-bottom: 6px;">Admin decision</div>
+                            <form class="inline" method="post" action="/review_claim/{{ claim.claim_id }}/approve">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <textarea name="review_note" placeholder="optional approval note"></textarea>
+                                <button class="btn" type="submit">Approve</button>
+                            </form>
+                            <form class="inline" method="post" action="/review_claim/{{ claim.claim_id }}/reject">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <textarea name="review_note" placeholder="optional rejection note"></textarea>
+                                <button class="btn" type="submit">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if role == "Public" and show_public_claim_dashboard and user_claims %}
+            <h3 class="section-title">My Claim Requests</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Tag</th>
+                        <th>Status</th>
+                        <th>Evidence Note</th>
+                        <th>Submitted On</th>
+                        <th>Reviewed By</th>
+                        <th>Review Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in user_claims %}
+                    <tr>
+                        <td>{{ claim.claim_id }}</td>
+                        <td>{{ claim.body.tag_number }}</td>
+                        <td>{{ claim.status }}</td>
+                        <td>{{ claim.evidence_note or "-" }}</td>
+                        <td>{{ claim.submitted_on }}</td>
+                        <td>{{ claim.reviewed_by or "-" }}</td>
+                        <td>{{ claim.review_note or "-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if role == "Public" and pending_claim_target %}
+            <div class="panel">
+                <h3 style="margin-top: 0;">Continue Your Claim</h3>
+                <p class="muted">You are logged in for {{ pending_claim_target.tag_number }}. Continue to submit your claim details and evidence.</p>
+                <a class="btn" href="/claim/{{ pending_claim_target.body_id }}">Continue Claim</a>
+            </div>
+            {% endif %}
+
+            {% if role == "Public" and not show_public_claim_dashboard %}
+            <div class="panel">
+                <h3 style="margin-top: 0;">User Access</h3>
+                <p class="muted" style="margin-bottom: 12px;">Use Search Bodies and press Claim on a record to continue with OTP verification for that body.</p>
+                <a class="btn" href="/search_body">Go to Search Bodies</a>
+            </div>
+            {% endif %}
+
+            {% if show_recent_bodies %}
+            <h3 class="section-title">Recent Bodies</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tag</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>Location</th>
+                        <th>Date Found</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for body in latest_bodies %}
+                    <tr>
+                        <td>{{ body.body_id }}</td>
+                        <td>{{ body.tag_number }}</td>
+                        <td>{{ body.approx_age or "-" }}</td>
+                        <td>{{ body.gender }}</td>
+                        <td>{{ body.found_location }}</td>
+                        <td>{{ body.date_found }}</td>
+                        <td>{{ body.status }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn small" href="/body/{{ body.body_id }}">View</a>
+                                {% if role == "Admin" %}
+                                <a class="btn small" href="/edit_body/{{ body.body_id }}">Edit</a>
+                                {% endif %}
+                                {% if role == "Public" and body.status == "Unclaimed" and body.body_id not in pending_claim_body_ids and body.body_id not in user_claim_body_ids %}
+                                <a class="btn small" href="/user-login/{{ body.body_id }}">Claim</a>
+                                {% elif role == "Public" and body.body_id in pending_claim_body_ids %}
+                                <span class="muted">Pending approval</span>
+                                {% elif role == "Public" and body.body_id in user_claim_body_ids %}
+                                <span class="muted">Already claimed</span>
+                                {% endif %}
+                            </div>
+                            {% if role in ["Admin", "Nurse", "Police"] and body.status != "Cremated" %}
+                            <form method="post" action="/mark_cremated/{{ body.body_id }}" style="margin-top: 8px;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <div class="inline-row">
+                                    <input type="text" name="death_certificate" placeholder="certificate no">
+                                    <button class="btn small" type="submit">Mark Cremated</button>
+                                </div>
+                            </form>
+                            {% elif role in ["Admin", "Nurse", "Police"] %}
+                            <div class="muted" style="margin-top: 8px;">Already cremated</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

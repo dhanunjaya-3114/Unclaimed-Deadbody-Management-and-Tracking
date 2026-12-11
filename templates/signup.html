@@ -1,0 +1,31 @@
+{% extends 'base.html'%}
+{%block content%}
+    <div class="class1">
+        <h1>Create an Account</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <p style="color: {% if category == 'error' %}#b00020{% else %}#0f7a32{% endif %};">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+        <form action="/signup" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div>
+                <label for="phone">Indian Phone Number: </label>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="u_phone"
+                    placeholder="Enter 10-digit mobile number"
+                    pattern="[0-9]{10}"
+                    maxlength="10"
+                    required
+                >
+            </div>
+
+            <center><button type="submit">Sign Up</button></center>
+        </form>
+        <center><p>Already have an Account ? <a href="/login">Login with OTP</a></p></center>
+    </div>
+{%endblock content%}

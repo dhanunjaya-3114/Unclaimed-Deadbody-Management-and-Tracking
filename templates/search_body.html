@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Bodies</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: url("{{ url_for('static', filename='images/background.jpg') }}") no-repeat center center fixed;
+            background-size: cover; margin: 0; }
+        .wrap { max-width: 1120px; margin: 20px auto; padding: 0 16px; }
+        .panel { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+        input, select, textarea { width: 100%; border: 1px solid #bdbdbd; border-radius: 6px; padding: 8px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { border: 1px solid #ffffff; padding: 9px; text-align: left; vertical-align: top; font-size: 14px; }
+        th { background: #000000; color:white; }
+        .btn { background: #000000; color: #fff; border: 0; border-radius: 7px; padding: 8px 12px; text-decoration: none; cursor: pointer; }
+        .btn.secondary { background: #000000; }
+        .muted { color: #6b6258; font-size: 13px; }
+        
+        /* Navigation Button Styles */
+        .links {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 15px 20px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 0 0 10px 10px;
+            margin-bottom: 20px;
+        }
+        
+        .links .spacer {
+            flex: 1;
+        }
+        
+        .nav-btn {
+            background: linear-gradient(135deg, white);
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+       
+        
+       
+    </style>
+</head>
+<body>
+    <div class="links">
+        <button type="button" class="nav-btn nav-btn-home" onclick="location.href='/'">Home Page</button>
+        <button type="button" class="nav-btn nav-btn-login" onclick="location.href='/login'">Login</button>
+        <button type="button" class="nav-btn nav-btn-login" onclick="location.href='/user-login'">User Login</button>
+        <button type="button" class="nav-btn nav-btn-search" onclick="location.href='/search_body'">Search Bodies</button>
+        
+        <div class="spacer"></div>
+        
+        <button type="button" class="nav-btn nav-btn-about" onclick="location.href='/about'">About</button>
+        <button type="button" class="nav-btn nav-btn-contact" onclick="location.href='/contact'">Contact</button>
+    </div>
+    
+    <div class="class1">
+        <div class="wrap">
+            <div class="panel">
+                <h2>Search Dead Body Records</h2>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <p style="color: {% if category == 'error' %}#b00020{% else %}#0f7a32{% endif %};">{{ message }}</p>
+                    {% endfor %}
+                {% endif %}
+                {% endwith %}
+                <form method="get" action="/search_body">
+                    <div class="grid">
+                        <div>
+                            <label>Tag Number</label>
+                            <input type="text" name="tag_number" value="{{ request.args.get('tag_number', '') }}">
+                        </div>
+                        <div>
+                            <label>Minimum Age</label>
+                            <input type="number" name="age" value="{{ request.args.get('age', '') }}">
+                        </div>
+                        <div>
+                            <label>Status</label>
+                            <select name="status">
+                                <option value="" {% if selected_status == "" %}selected{% endif %}>All</option>
+                                <option value="Unclaimed" {% if selected_status == "Unclaimed" %}selected{% endif %}>Unclaimed</option>
+                                <option value="Claimed" {% if selected_status == "Claimed" %}selected{% endif %}>Claimed</option>
+                                <option value="Cremated" {% if selected_status == "Cremated" %}selected{% endif %}>Cremated</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Gender</label>
+                            <select name="gender">
+                                <option value="" {% if selected_gender == "" %}selected{% endif %}>All</option>
+                                <option value="Male" {% if selected_gender == "Male" %}selected{% endif %}>Male</option>
+                                <option value="Female" {% if selected_gender == "Female" %}selected{% endif %}>Female</option>
+                                <option value="Unknown" {% if selected_gender == "Unknown" %}selected{% endif %}>Unknown</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Missing Teeth</label>
+                            <input type="number" name="teeth" value="{{ request.args.get('teeth', '') }}">
+                        </div>
+                        <div>
+                            <label>Found Location</label>
+                            <input type="text" name="found_location" value="{{ request.args.get('found_location', '') }}">
+                        </div>
+                        <div>
+                            <label>Date From</label>
+                            <input type="date" name="date_from" value="{{ request.args.get('date_from', '') }}">
+                        </div>
+                        <div>
+                            <label>Date To</label>
+                            <input type="date" name="date_to" value="{{ request.args.get('date_to', '') }}">
+                        </div>
+                        <div>
+                            <label>Marks / Clothing / Dental Notes</label>
+                            <input type="text" name="marks" value="{{ request.args.get('marks', '') }}">
+                        </div>
+                        <div>
+                            <label>Claimant Name</label>
+                            <input type="text" name="claimant_name" value="{{ request.args.get('claimant_name', '') }}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn" type="submit">Search</button>
+                        <a class="btn secondary" href="/search_body">Reset</a>
+                        <a class="btn" href="/dashboard">Dashboard</a>
+                    </div>
+                </form>
+            </div>
+
+            <table>
+                <tr>
+                    <th>Record</th>
+                    <th>Tag</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Location</th>
+                    <th>Marks</th>
+                    <th>Clothing</th>
+                    <th>Date Found</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                    <th>Claim</th>
+                </tr>
+                {% for body in results %}
+                <tr>
+                    <td>{{ body.body_id }}</td>
+                    <td>{{ body.tag_number }}</td>
+                    <td>{{ body.approx_age or "-" }}</td>
+                    <td>{{ body.gender }}</td>
+                    <td>{{ body.found_location }}</td>
+                    <td>{{ body.identifying_marks or "-" }}</td>
+                    <td>{{ body.clothing_description or "-" }}</td>
+                    <td>{{ body.date_found }}</td>
+                    <td>{{ body.status }}</td>
+                    <td><a class="btn" href="/body/{{ body.body_id }}">Open</a></td>
+                    <td>
+                        {% if body.status == "Unclaimed" %}
+                        {% if role in ["Admin", "Nurse", "Police"] %}
+                        <span class="muted">Staff view</span>
+                        {% elif body.body_id in pending_claim_body_ids %}
+                        <span class="muted">Pending admin approval</span>
+                        {% elif role == "Public" and body.body_id in user_claim_body_ids %}
+                        <span class="muted">Claim already submitted</span>
+                        {% else %}
+                        <a class="btn" href="/user-login/{{ body.body_id }}">Claim</a>
+                        {% endif %}
+                        {% elif body.status == "Claimed" %}
+                        <span class="muted">Already approved</span>
+                        {% elif body.status == "Cremated" %}
+                        <span class="muted">Not available</span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not results %}
+                <tr>
+                    <td colspan="11" style="text-align: center;">No body records matched your search.</td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</body>
+</html>

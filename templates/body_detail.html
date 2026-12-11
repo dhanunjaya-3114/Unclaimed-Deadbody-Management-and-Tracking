@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Record Details</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: url("{{ url_for('static', filename='images/background.jpg') }}") no-repeat center center fixed;
+            background-size: cover; margin: 0; color: #2e1f13; }
+        .wrap { max-width: 1020px; margin: 24px auto; padding: 0 16px; }
+        .panel { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .item { border: 1px solid #eee2d3; border-radius: 8px; padding: 8px; }
+        .label { font-size: 12px; color: #6b4b34; display: block; margin-bottom: 4px; }
+        .btn { background: #2e1f13; color: #fff; border: 0; border-radius: 7px; padding: 8px 12px; text-decoration: none; cursor: pointer; }
+        .btn.secondary { background: #7f654f; }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { border: 1px solid #ece3d8; padding: 8px; text-align: left; font-size: 14px; vertical-align: top; }
+        th { background: #f1e4d4; }
+        .muted { color: #6b4b34; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="panel" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h2 style="margin: 0;">Record Details - {{ record.tag_number }}</h2>
+            <div style="display: flex; gap: 8px;">
+                <a class="btn secondary" href="/search_body">Back to Search</a>
+                {% if role == "Admin" %}
+                <a class="btn" href="/edit_body/{{ record.body_id }}">Edit Record</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="panel">
+                {% for category, message in messages %}
+                <p style="color: {% if category == 'error' %}#b00020{% else %}#0f7a32{% endif %};">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="panel">
+            <div class="grid">
+                <div class="item"><span class="label">Record ID</span>{{ record.body_id }}</div>
+                <div class="item"><span class="label">Tag Number</span>{{ record.tag_number }}</div>
+                <div class="item"><span class="label">Status</span>{{ record.status }}</div>
+                <div class="item"><span class="label">Date Found</span>{{ record.date_found }}</div>
+                <div class="item"><span class="label">Gender</span>{{ record.gender }}</div>
+                <div class="item"><span class="label">Approx Age</span>{{ record.approx_age or "-" }}</div>
+                <div class="item"><span class="label">Height</span>{{ record.height or "-" }}</div>
+                <div class="item"><span class="label">Body Build</span>{{ record.body_build or "-" }}</div>
+                <div class="item"><span class="label">Complexion</span>{{ record.complexion or "-" }}</div>
+                <div class="item"><span class="label">Missing Teeth</span>{{ record.missing_teeth if record.missing_teeth is not none else "-" }}</div>
+                <div class="item"><span class="label">Found Location</span>{{ record.found_location }}</div>
+                <div class="item"><span class="label">Registered By</span>{{ record.registered_by }}</div>
+                <div class="item"><span class="label">Cremation Date</span>{{ record.cremation_date or "-" }}</div>
+                <div class="item"><span class="label">Death Certificate</span>{{ record.death_certificate or "-" }}</div>
+                <div class="item" style="grid-column: 1 / -1;"><span class="label">Identifying Marks</span>{{ record.identifying_marks or "-" }}</div>
+                <div class="item" style="grid-column: 1 / -1;"><span class="label">Clothing Description</span>{{ record.clothing_description or "-" }}</div>
+                <div class="item" style="grid-column: 1 / -1;"><span class="label">Dental Notes</span>{{ record.dental_notes or "-" }}</div>
+            </div>
+        </div>
+
+        {% if role not in ["Admin", "Nurse", "Police"] %}
+        <div class="panel">
+            <h3 style="margin-top: 0;">Claim This Body</h3>
+            {% if record.status != "Unclaimed" %}
+            <p class="muted">This body is currently marked as {{ record.status }} and cannot receive a new claim.</p>
+            {% elif pending_claim_exists %}
+            <p class="muted">A claim request is already pending admin approval for this body.</p>
+            {% elif user_has_claimed %}
+            <p class="muted">You have already submitted a claim request for this body.</p>
+            {% else %}
+            <a class="btn" href="/user-login/{{ record.body_id }}">Claim This Body</a>
+            <p class="muted" style="margin-bottom: 0;">Your request will stay pending until an admin reviews the submitted evidence.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="panel">
+            <h3 style="margin-top: 0;">Claim History</h3>
+            {% if claims %}
+            <table>
+                <tr>
+                    <th>Claim ID</th>
+                    <th>Name</th>
+                    {% if role in ["Admin", "Police", "Nurse"] %}
+                    <th>Account</th>
+                    {% endif %}
+                    <th>Phone</th>
+                    <th>Relation</th>
+                    <th>Evidence Note</th>
+                    <th>Evidence File</th>
+                    <th>Status</th>
+                    <th>Reviewed By</th>
+                    <th>Review Note</th>
+                    {% if role == "Admin" %}
+                    <th>Action</th>
+                    {% endif %}
+                </tr>
+                {% for claim in claims %}
+                <tr>
+                    <td>{{ claim.claim_id }}</td>
+                    <td>{{ claim.claimant_name }}</td>
+                    {% if role in ["Admin", "Police", "Nurse"] %}
+                    <td>{{ claim.claimant_email }}</td>
+                    {% endif %}
+                    <td>{{ claim.claimant_phone }}</td>
+                    <td>{{ claim.claimant_relation }}</td>
+                    <td>{{ claim.evidence_note or "-" }}</td>
+                    <td>
+                        {% if claim.evidence_file and role in ["Admin", "Police", "Nurse"] %}
+                        <div class="muted">{{ display_evidence_name(claim.evidence_file) }}</div>
+                        <a class="btn" href="/claim_evidence/view/{{ claim.evidence_file }}" target="_blank">View File</a>
+                        <a class="btn secondary" href="/claim_evidence/{{ claim.evidence_file }}">Download</a>
+                        {% elif claim.evidence_file %}
+                        Uploaded
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ claim.status }}</td>
+                    <td>{{ claim.reviewed_by or "-" }}</td>
+                    <td>{{ claim.review_note or "-" }}</td>
+                    {% if role == "Admin" %}
+                    <td>
+                        {% if claim.status == "Pending" %}
+                        <div class="muted" style="margin-bottom: 6px;">Admin decision</div>
+                        <form class="inline" method="post" action="/review_claim/{{ claim.claim_id }}/approve">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <textarea name="review_note" placeholder="optional approval note"></textarea>
+                            <button class="btn" type="submit">Approve</button>
+                        </form>
+                        <form class="inline" method="post" action="/review_claim/{{ claim.claim_id }}/reject">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <textarea name="review_note" placeholder="optional rejection note"></textarea>
+                            <button class="btn" type="submit">Reject Claim</button>
+                        </form>
+                        {% else %}
+                        <span class="muted">Reviewed</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No claims submitted for this record.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top: 0;">Audit History</h3>
+            {% if body_audits %}
+            <table>
+                <tr>
+                    <th>When</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Details</th>
+                </tr>
+                {% for item in body_audits %}
+                <tr>
+                    <td>{{ item.created_on.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ item.action.replace('_', ' ').title() }}</td>
+                    <td>{{ item.actor_email }}</td>
+                    <td>{{ item.details or "-" }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p class="muted">No audit records yet for this body.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
